@@ -18,10 +18,22 @@ INPUT_VALUES    := project_id=$(PROJECT_ID),region=$(BUCKET_REGION)$(if $(BUCKET
 bootstrap:
 	gcloud config set project $(PROJECT_ID)
 	gcloud services enable config.googleapis.com storage.googleapis.com
-	gcloud iam service-accounts describe $(SA_EMAIL) --project $(PROJECT_ID) >/dev/null 2>&1 || \
-		gcloud iam service-accounts create $(SA_NAME) --project $(PROJECT_ID) --display-name="Infra Manager Static Website Deployer"
-	gcloud projects add-iam-policy-binding $(PROJECT_ID) --member="serviceAccount:$(SA_EMAIL)" --role="roles/config.agent"
-	gcloud projects add-iam-policy-binding $(PROJECT_ID) --member="serviceAccount:$(SA_EMAIL)" --role="roles/storage.admin"
+	@if ! gcloud iam service-accounts describe $(SA_EMAIL) --project $(PROJECT_ID) >/dev/null 2>&1; then \
+		gcloud iam service-accounts create $(SA_NAME) --project $(PROJECT_ID) --display-name="Infra Manager Static Website Deployer"; \
+		echo "Waiting for service account IAM propagation..."; \
+		sleep 10; \
+	fi
+	@for role in roles/config.agent roles/storage.admin; do \
+		for i in 1 2 3 4 5; do \
+			gcloud projects add-iam-policy-binding $(PROJECT_ID) \
+				--member="serviceAccount:$(SA_EMAIL)" \
+				--role="$$role" \
+				--condition=None && break; \
+			[ "$$i" -eq 5 ] && exit 1; \
+			echo "Retrying $$role binding in 5s (attempt $$i/5)..."; \
+			sleep 5; \
+		done; \
+	done
 
 deploy:
 	gcloud infra-manager deployments apply $(DEPLOYMENT_PATH) \
