@@ -1,9 +1,0 @@
-version = 1
-
-[default.deploy.parameters]
-project_id = "api-project-178406302445"
-location = "us-central1"
-deployment_id = "hello-world-site"
-service_account = "infra-manager-deployer"
-bucket_region = "US"
-bucket_name = ""
