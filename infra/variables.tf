@@ -1,16 +1,15 @@
 variable "project_id" {
-  description = "The GCP project ID where the static website resources will be created."
+  description = "The GCP project ID where Firebase Hosting will be provisioned."
   type        = string
 }
 
-variable "region" {
-  description = "The GCP region/location for the Cloud Storage bucket (e.g., europe-west3, EU, US)."
+variable "site_id" {
+  description = "Globally unique Firebase Hosting site ID (max 30 chars, lowercase letters, digits, hyphens)."
   type        = string
-  default     = "europe-west3"
 }
 
-variable "bucket_name" {
-  description = "Globally unique name for the Cloud Storage bucket. Defaults to '<project_id>-hello-world-site' if left empty."
+variable "custom_domain" {
+  description = "Optional custom domain to attach to Firebase Hosting with free managed SSL (e.g., example.com)."
   type        = string
   default     = ""
 }

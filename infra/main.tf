@@ -1,23 +1,21 @@
-locals {
-  bucket_name = var.bucket_name != "" ? var.bucket_name : "${var.project_id}-hello-world-site"
+resource "google_firebase_project" "default" {
+  provider = google-beta
+  project  = var.project_id
 }
 
-resource "google_storage_bucket" "website" {
-  name                        = local.bucket_name
-  project                     = var.project_id
-  location                    = var.region
-  force_destroy               = true
-  uniform_bucket_level_access = true
-  public_access_prevention    = "inherited"
+resource "google_firebase_hosting_site" "website" {
+  provider = google-beta
+  project  = var.project_id
+  site_id  = var.site_id
 
-  website {
-    main_page_suffix = "index.html"
-    not_found_page   = "404.html"
-  }
+  depends_on = [google_firebase_project.default]
 }
 
-resource "google_storage_bucket_iam_member" "public_read" {
-  bucket = google_storage_bucket.website.name
-  role   = "roles/storage.objectViewer"
-  member = "allUsers"
+resource "google_firebase_hosting_custom_domain" "website" {
+  count                 = var.custom_domain != "" ? 1 : 0
+  provider              = google-beta
+  project               = var.project_id
+  site_id               = google_firebase_hosting_site.website.site_id
+  custom_domain         = var.custom_domain
+  wait_dns_verification = false
 }

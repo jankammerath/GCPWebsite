@@ -1,18 +1,19 @@
-# Static HTML "Hello World" Website on GCP (Infrastructure Manager)
+# Static HTML "Hello World" Website on GCP (Firebase Hosting + Infrastructure Manager)
 
-This project provisions a **Google Cloud Storage (GCS)** static website bucket using **Google Cloud Infrastructure Manager (Infra Manager)** and deploys a basic "Hello, World!" HTML site to it.
+This project provisions a **Firebase Hosting** site (with free global CDN and free managed SSL for custom domains) using **Google Cloud Infrastructure Manager (Infra Manager)** and deploys a basic "Hello, World!" HTML site to it.
 
 ## Project Structure
 
 ```text
 .
 ├── gcpconfig.toml       # Deployment configuration (similar to samconfig.toml)
-├── Makefile             # Simple commands: bootstrap, deploy, sync, url, destroy
+├── firebase.json        # Firebase Hosting public directory & site config
+├── Makefile             # Simple commands: bootstrap, deploy, sync, url, dns, destroy
 ├── infra/
-│   ├── main.tf          # GCS bucket and public read IAM policy
-│   ├── variables.tf     # Input variables (project_id, region, bucket_name)
-│   ├── outputs.tf       # Outputs including bucket name and public website URL
-│   └── versions.tf      # Terraform and Google provider version constraints
+│   ├── main.tf          # Firebase project, Hosting site, and optional custom domain
+│   ├── variables.tf     # Input variables (project_id, site_id, custom_domain)
+│   ├── outputs.tf       # Website URL, custom domain URL, and required DNS records
+│   └── versions.tf      # Terraform and google-beta provider constraints
 ├── site/
 │   ├── index.html       # Main "Hello, World!" page
 │   └── 404.html         # Custom 404 error page
@@ -26,12 +27,16 @@ This project provisions a **Google Cloud Storage (GCS)** static website bucket u
 
 ## Prerequisites
 
-1. A Google Cloud project with billing enabled (`api-project-178406302445`).
+1. A Google Cloud project (`api-project-178406302445`).
 2. [Google Cloud CLI (`gcloud`)](https://cloud.google.com/sdk/docs/install) installed and authenticated:
    ```bash
    gcloud auth login
    ```
-3. Python 3.11+ and `make` (both available on macOS).
+3. Node.js (`npx`) for uploading static files via `firebase-tools`, plus Python 3.11+ and `make` (available on macOS).
+4. Authenticate Firebase CLI once before your first `make deploy` / `make sync`:
+   ```bash
+   npx --yes firebase-tools login
+   ```
 
 ---
 
@@ -47,18 +52,18 @@ project_id = "api-project-178406302445"
 location = "europe-west3"
 deployment_id = "hello-world-site"
 service_account = "infra-manager-deployer"
-bucket_region = "europe-west3"
-bucket_name = "api-project-178406302445-hello-world-site"
+site_id = "hello-world-178406302445"
+custom_domain = ""
 ```
 
 | Key | Description |
 | --- | --- |
 | `project_id` | GCP project ID |
-| `location` | [Supported Infra Manager region](https://cloud.google.com/infrastructure-manager/docs/locations) (e.g., `us-central1`, `europe-west1`) |
+| `location` | [Supported Infra Manager region](https://cloud.google.com/infrastructure-manager/docs/locations) (e.g., `europe-west3`, `us-central1`) |
 | `deployment_id` | Name of the Infra Manager deployment |
 | `service_account` | Service account name used by Infra Manager |
-| `bucket_region` | Cloud Storage bucket location (`US`, `EU`, `us-central1`, etc.) |
-| `bucket_name` | Optional globally unique bucket name (defaults to `<project_id>-hello-world-site` when empty) |
+| `site_id` | Globally unique Firebase Hosting site ID (max 30 chars, lowercase letters/digits/hyphens; must match `"site"` in `firebase.json`) |
+| `custom_domain` | Optional custom domain (e.g., `example.com` or `www.example.com`) for free managed SSL |
 
 You can add additional environments (e.g. `[prod.deploy.parameters]`) and target them with `ENV=prod` (e.g. `make deploy ENV=prod`).
 
@@ -78,25 +83,35 @@ make bootstrap
 make deploy
 ```
 
-This runs Infra Manager against `infra/`, syncs `site/` to the bucket, and prints the live website URL.
+This runs Infra Manager against `infra/`, uploads `site/` to Firebase Hosting, and prints your default `https://<site_id>.web.app` URL.
 
-### 3. Update HTML Files Only
+### 3. Attach a Custom Domain with Free SSL (Optional)
 
-After editing files in `site/`, sync without re-running Infra Manager:
+1. Set `custom_domain` in `gcpconfig.toml` (e.g., `custom_domain = "www.example.com"`).
+2. Run `make deploy`.
+3. Print the required DNS records:
+   ```bash
+   make dns
+   ```
+4. Add those DNS records at your domain registrar. Firebase automatically verifies the domain and provisions/renews the free SSL certificate.
+
+### 4. Update HTML Files Only
+
+After editing files in `site/`, publish changes without re-running Infra Manager:
 
 ```bash
 make sync
 ```
 
-### 4. Print Website URL
+### 5. Print Website URL
 
 ```bash
 make url
 ```
 
-### 5. Teardown
+### 6. Teardown
 
-Delete the Cloud Storage bucket (including uploaded files) and the Infra Manager deployment:
+Delete the Firebase Hosting site, custom domain, and Infra Manager deployment:
 
 ```bash
 make destroy
@@ -106,6 +121,5 @@ make destroy
 
 ## Troubleshooting
 
-- **Bucket name already taken:** GCS bucket names are globally unique across all of Google Cloud. Set a custom `bucket_name` in `gcpconfig.toml`.
-- **Public access blocked by Organization Policy:** If your GCP organization enforces `constraints/storage.publicAccessPrevention`, granting `allUsers` access will fail. Serve the bucket behind a Cloud Load Balancer with a backend bucket instead.
-- **Custom domain with HTTPS:** GCS serves direct URLs over HTTPS at `https://storage.googleapis.com/<bucket>/index.html`. For a custom domain, place an External Application Load Balancer + Cloud CDN in front of the bucket.
+- **`site_id` already taken or too long:** Firebase Hosting site IDs are globally unique and must be 30 characters or fewer (lowercase letters, digits, hyphens). Update both `site_id` in `gcpconfig.toml` and `"site"` in `firebase.json`.
+- **Firebase CLI not authenticated:** Run `npx --yes firebase-tools login` once before running `make sync` or `make deploy`.
