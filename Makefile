@@ -26,7 +26,7 @@ bootstrap:
 		echo "Waiting for service account IAM propagation..."; \
 		sleep 10; \
 	fi
-	@for role in roles/config.agent roles/firebase.admin roles/serviceusage.serviceUsageConsumer; do \
+	@for role in roles/config.agent roles/firebase.admin roles/serviceusage.serviceUsageAdmin; do \
 		for i in 1 2 3 4 5; do \
 			gcloud projects add-iam-policy-binding $(PROJECT_ID) \
 				--member="serviceAccount:$(SA_EMAIL)" \
