@@ -13,7 +13,7 @@ SA_EMAIL        := $(SA_NAME)@$(PROJECT_ID).iam.gserviceaccount.com
 DEPLOYMENT_PATH := projects/$(PROJECT_ID)/locations/$(LOCATION)/deployments/$(DEPLOYMENT_ID)
 INPUT_VALUES    := project_id=$(PROJECT_ID),site_id=$(SITE_ID)$(if $(CUSTOM_DOMAIN),$(COMMA)custom_domain=$(CUSTOM_DOMAIN))
 
-.PHONY: bootstrap deploy sync url dns destroy
+.PHONY: bootstrap deploy sync url dns logs destroy
 
 bootstrap:
 	@if [ -f "$$HOME/.config/gcloud/application_default_credentials.json" ]; then \
@@ -56,6 +56,10 @@ url:
 dns:
 	@REV=$$(gcloud infra-manager deployments describe $(DEPLOYMENT_PATH) --format="value(latestRevision)") && \
 	gcloud infra-manager revisions describe "$$REV" --format="yaml(applyResults.outputs.required_dns_updates.value)"
+
+logs:
+	@REV=$$(gcloud infra-manager deployments describe $(DEPLOYMENT_PATH) --format="value(latestRevision)") && \
+	gcloud infra-manager revisions describe "$$REV" --format="yaml(state, stateDetail, tfErrors, errorLogs)"
 
 destroy:
 	gcloud infra-manager deployments delete $(DEPLOYMENT_PATH)
