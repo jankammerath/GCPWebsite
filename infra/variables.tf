@@ -4,9 +4,9 @@ variable "project_id" {
 }
 
 variable "region" {
-  description = "The GCP region/location for the Cloud Storage bucket (e.g., US, EU, us-central1, europe-west1)."
+  description = "The GCP region/location for the Cloud Storage bucket (e.g., europe-west3, EU, US)."
   type        = string
-  default     = "US"
+  default     = "europe-west3"
 }
 
 variable "bucket_name" {

@@ -44,11 +44,11 @@ version = 1
 
 [default.deploy.parameters]
 project_id = "api-project-178406302445"
-location = "us-central1"
+location = "europe-west3"
 deployment_id = "hello-world-site"
 service_account = "infra-manager-deployer"
-bucket_region = "US"
-bucket_name = ""
+bucket_region = "europe-west3"
+bucket_name = "api-project-178406302445-hello-world-site"
 ```
 
 | Key | Description |
