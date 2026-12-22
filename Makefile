@@ -16,6 +16,9 @@ INPUT_VALUES    := project_id=$(PROJECT_ID),region=$(BUCKET_REGION)$(if $(BUCKET
 .PHONY: bootstrap deploy sync url destroy
 
 bootstrap:
+	@if [ -f "$$HOME/.config/gcloud/application_default_credentials.json" ]; then \
+		gcloud auth application-default set-quota-project $(PROJECT_ID) 2>/dev/null || true; \
+	fi
 	gcloud config set project $(PROJECT_ID)
 	gcloud services enable config.googleapis.com storage.googleapis.com
 	@if ! gcloud iam service-accounts describe $(SA_EMAIL) --project $(PROJECT_ID) >/dev/null 2>&1; then \
